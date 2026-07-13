@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Shop — Nomads Adventures</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Montserrat:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════
+   RESET & TOKENS
+═══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --black:    #080808;
+  --surface:  #141414;
+  --card:     #181818;
+  --border:   rgba(255,255,255,0.09);
+  --white:    #f8f6f2;
+  --muted:    rgba(248,246,242,0.50);
+  --gold:     #c9a96e;
+  --sand:     #e8dcc8;
+  --radius:   16px;
+  --fd: 'Cormorant Garamond', Georgia, serif;
+  --fn: 'Montserrat', sans-serif;
+  --nav: 60px;
+  --safe: env(safe-area-inset-bottom, 16px);
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+  background: var(--black);
+}
+body {
+  background: var(--black);
+  color: var(--white);
+  font-family: var(--fn);
+  overflow-x: hidden;
+  /* space for fixed nav top + floating cart bar bottom */
+  padding-top: var(--nav);
+  padding-bottom: calc(80px + var(--safe));
+}
+button, a { -webkit-tap-highlight-color: transparent; }
+img { display: block; max-width: 100%; }
+
+/* ═══════════════════════════════════════════════
+   NAV
+═══════════════════════════════════════════════ */
+.nav {
+  position: fixed; inset: 0 0 auto 0;
+  height: var(--nav); z-index: 200;
+  background: rgba(8,8,8,0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center;
+  padding: 0 16px; gap: 10px;
+}
+.nav-back {
+  width: 36px; height: 36px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.07); border: none; border-radius: 50%;
+  color: var(--white); font-size: 1rem; text-decoration: none;
+  transition: background 0.15s;
+}
+.nav-back:active { background: rgba(255,255,255,0.16); }
+.nav-logo {
+  flex: 1; display: flex; justify-content: center;
+}
+.nav-logo img { height: 40px; width: auto; }
+.nav-cart {
+  position: relative; width: 40px; height: 40px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: none; border: none; color: var(--white);
+  font-size: 1.3rem; cursor: pointer; border-radius: 50%;
+  transition: background 0.15s;
+}
+.nav-cart:active { background: rgba(255,255,255,0.1); }
+.cart-badge {
+  position: absolute; top: 1px; right: 1px;
+  min-width: 18px; height: 18px; border-radius: 9px;
+  background: var(--gold); color: var(--black);
+  font-size: 0.5rem; font-weight: 700; letter-spacing: 0;
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 4px;
+  opacity: 0; transform: scale(0);
+  transition: opacity 0.2s, transform 0.25s cubic-bezier(.34,1.56,.64,1);
+}
+.cart-badge.on { opacity: 1; transform: scale(1); }
+
+/* ═══════════════════════════════════════════════
+   HERO
+═══════════════════════════════════════════════ */
+.hero {
+  position: relative;
+  height: 44vh; min-height: 260px; max-height: 400px;
+  overflow: hidden;
+}
+.hero-bg {
+  position: absolute; inset: 0;
+  background: url('https://images.unsplash.com/photo-1501854140801-50d01698950b?w=1200&q=80')
+    center/cover no-repeat;
+  animation: heroScale 10s ease forwards;
+}
+@keyframes heroScale { from { transform: scale(1.06); } to { transform: scale(1); } }
+.hero-bg::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom,
+    rgba(8,8,8,0.08) 0%,
+    rgba(8,8,8,0.0)  20%,
+    rgba(8,8,8,0.5)  62%,
+    rgba(8,8,8,1.0)  100%
+  );
+}
+.hero-text {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 0 20px 22px; z-index: 1;
+}
+.eyebrow {
+  font-size: 0.5rem; letter-spacing: 0.3em; text-transform: uppercase;
+  color: var(--gold); margin-bottom: 6px;
+}
+.hero-title {
+  font-family: var(--fd); font-weight: 300;
+  font-size: clamp(2rem, 7vw, 3rem); line-height: 1.0;
+  color: var(--white);
+}
+.hero-title em { font-style: italic; color: var(--sand); }
+
+/* ═══════════════════════════════════════════════
+   FEATURED CARD
+═══════════════════════════════════════════════ */
+.featured-wrap { padding: 20px 16px 0; }
+.featured-label {
+  font-size: 0.48rem; letter-spacing: 0.28em;
+  text-transform: uppercase; color: var(--gold); margin-bottom: 12px;
+}
+.featured-card {
+  display: grid; grid-template-columns: 42% 1fr;
+  border-radius: var(--radius); overflow: hidden;
+  background: var(--card); border: 1px solid var(--border);
+  min-height: 190px; cursor: pointer;
+  transition: transform 0.2s;
+}
+.featured-card:active { transform: scale(0.98); }
+.featured-img { overflow: hidden; }
+.featured-img img { width: 100%; height: 100%; object-fit: cover; }
+.featured-body {
+  padding: 18px 14px;
+  display: flex; flex-direction: column; gap: 7px; justify-content: center;
+}
+.featured-tag {
+  font-size: 0.46rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--gold);
+}
+.featured-name {
+  font-family: var(--fd); font-weight: 300;
+  font-size: 1.35rem; line-height: 1.1; color: var(--white);
+}
+.featured-name em { font-style: italic; color: var(--sand); }
+.featured-desc {
+  font-size: 0.66rem; color: var(--muted);
+  line-height: 1.5; font-weight: 300;
+}
+.featured-price {
+  font-size: 0.8rem; font-weight: 700; color: var(--white);
+}
+.featured-add {
+  align-self: flex-start; margin-top: 2px;
+  background: var(--white); color: var(--black);
+  border: none; border-radius: 50px;
+  padding: 8px 18px; font-family: var(--fn);
+  font-size: 0.58rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer; transition: background 0.15s;
+}
+.featured-add:active { background: var(--gold); }
+
+/* ═══════════════════════════════════════════════
+   FILTER PILLS — sticky below nav when scrolled
+═══════════════════════════════════════════════ */
+.filter-bar {
+  position: sticky; top: var(--nav); z-index: 100;
+  background: rgba(8,8,8,0.95);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 14px 16px;
+  display: flex; gap: 8px;
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border);
+  margin-top: 20px;
+}
+.filter-bar::-webkit-scrollbar { display: none; }
+.pill {
+  flex-shrink: 0;
+  font-size: 0.58rem; letter-spacing: 0.1em; text-transform: uppercase;
+  font-weight: 500; color: var(--muted);
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border);
+  border-radius: 50px; padding: 8px 18px;
+  cursor: pointer; white-space: nowrap;
+  transition: all 0.15s;
+}
+.pill.active {
+  background: var(--white); color: var(--black);
+  border-color: var(--white); font-weight: 700;
+}
+
+/* ═══════════════════════════════════════════════
+   SECTION HEADER
+═══════════════════════════════════════════════ */
+.section-head {
+  padding: 22px 16px 14px;
+  display: flex; align-items: baseline; justify-content: space-between;
+}
+.section-title {
+  font-family: var(--fd); font-weight: 300;
+  font-size: 1.6rem; line-height: 1; color: var(--white);
+}
+.section-title em { font-style: italic; color: var(--sand); }
+.item-count {
+  font-size: 0.52rem; letter-spacing: 0.12em;
+  text-transform: uppercase; color: var(--muted);
+}
+
+/* ═══════════════════════════════════════════════
+   PRODUCT GRID — 2-col mobile-first
+═══════════════════════════════════════════════ */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px; padding: 0 16px;
+}
+
+.pcard {
+  background: var(--card); border-radius: var(--radius);
+  overflow: hidden; border: 1px solid var(--border);
+  display: flex; flex-direction: column;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.pcard:active { transform: scale(0.97); }
+
+.pcard-img {
+  position: relative;
+  aspect-ratio: 3 / 4; overflow: hidden;
+  background: #1c1c1c;
+}
+.pcard-img img {
+  width: 100%; height: 100%; object-fit: cover;
+  transition: transform 0.5s ease;
+}
+.pcard:hover .pcard-img img { transform: scale(1.05); }
+
+.badge {
+  position: absolute; top: 10px; left: 10px;
+  font-size: 0.44rem; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  padding: 4px 10px; border-radius: 20px;
+}
+.badge-new  { background: var(--white); color: var(--black); }
+.badge-sale { background: var(--gold);  color: var(--black); }
+.badge-ltd  { background: rgba(255,255,255,0.12); color: var(--white);
+              border: 1px solid rgba(255,255,255,0.22); }
+
+.pcard-info {
+  padding: 11px 12px 13px;
+  display: flex; flex-direction: column; gap: 4px; flex: 1;
+}
+.pcard-cat {
+  font-size: 0.44rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--gold);
+}
+.pcard-name {
+  font-family: var(--fd); font-size: 1rem;
+  font-weight: 300; color: var(--white); line-height: 1.15;
+}
+.pcard-prices {
+  display: flex; align-items: center; gap: 6px; margin-top: 2px;
+}
+.pcard-price { font-size: 0.72rem; font-weight: 700; color: var(--white); }
+.pcard-old   { font-size: 0.64rem; color: var(--muted); text-decoration: line-through; }
+
+.pcard-btn {
+  margin-top: auto; padding-top: 10px;
+}
+.pcard-btn button {
+  width: 100%; padding: 9px 0;
+  background: rgba(255,255,255,0.07);
+  border: 1px solid var(--border); border-radius: 10px;
+  color: var(--white); font-family: var(--fn);
+  font-size: 0.55rem; font-weight: 600;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer; transition: background 0.15s;
+}
+.pcard-btn button:active { background: rgba(201,169,110,0.22); }
+
+/* ═══════════════════════════════════════════════
+   VOUCHERS
+═══════════════════════════════════════════════ */
+.vouchers { padding: 30px 16px 0; }
+
+.v-card {
+  position: relative; border-radius: var(--radius);
+  overflow: hidden; min-height: 195px;
+  margin-bottom: 10px; cursor: pointer;
+  transition: transform 0.2s;
+}
+.v-card:active { transform: scale(0.98); }
+.v-bg {
+  position: absolute; inset: 0;
+  background-size: cover; background-position: center;
+}
+.v-bg::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom, transparent 5%, rgba(8,8,8,0.87) 100%);
+}
+.v-body {
+  position: relative; z-index: 1;
+  padding: 20px; height: 100%;
+  display: flex; flex-direction: column;
+  justify-content: flex-end; gap: 5px;
+}
+.v-amount {
+  font-family: var(--fd); font-size: 2rem;
+  font-weight: 300; color: var(--gold); line-height: 1;
+}
+.v-name {
+  font-size: 0.6rem; letter-spacing: 0.16em;
+  text-transform: uppercase; font-weight: 600; color: var(--white);
+}
+.v-desc {
+  font-size: 0.68rem; color: var(--muted); line-height: 1.5;
+}
+.v-btn {
+  align-self: flex-start; margin-top: 8px;
+  background: var(--white); color: var(--black);
+  border: none; border-radius: 50px;
+  padding: 9px 22px; font-family: var(--fn);
+  font-size: 0.56rem; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  cursor: pointer; transition: background 0.15s;
+}
+.v-btn:active { background: var(--gold); }
+
+/* ═══════════════════════════════════════════════
+   FOOTER
+═══════════════════════════════════════════════ */
+.footer {
+  margin: 32px 16px 0;
+  padding: 24px 0 8px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+}
+.footer img { height: 44px; width: auto; margin: 0 auto 16px; }
+.footer-links {
+  display: flex; flex-wrap: wrap;
+  justify-content: center; gap: 16px 20px;
+  margin-bottom: 16px;
+}
+.footer-links a {
+  font-size: 0.52rem; letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--muted);
+  text-decoration: none;
+}
+.footer-copy {
+  font-size: 0.5rem; color: rgba(248,246,242,0.28);
+  letter-spacing: 0.08em;
+}
+
+/* ═══════════════════════════════════════════════
+   FLOATING CART BAR
+═══════════════════════════════════════════════ */
+.float-bar {
+  position: fixed; inset: auto 0 0 0; z-index: 150;
+  padding: 10px 16px calc(10px + var(--safe));
+  background: linear-gradient(to top, rgba(8,8,8,1) 55%, transparent);
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.25s;
+}
+.float-bar.on { opacity: 1; pointer-events: all; }
+.float-btn {
+  width: 100%;
+  background: var(--white); color: var(--black);
+  border: none; border-radius: 50px;
+  padding: 15px 22px;
+  font-family: var(--fn); font-weight: 700;
+  font-size: 0.65rem; letter-spacing: 0.14em; text-transform: uppercase;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: space-between;
+  transition: background 0.15s;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+}
+.float-btn:active { background: var(--gold); }
+.float-left { display: flex; align-items: center; gap: 10px; }
+.float-dot {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--black); color: var(--white);
+  font-size: 0.56rem; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.float-total { font-size: 0.72rem; }
+
+/* ═══════════════════════════════════════════════
+   BOTTOM SHEET — product detail
+═══════════════════════════════════════════════ */
+.sheet-veil {
+  display: none; position: fixed; inset: 0;
+  background: rgba(8,8,8,0.75); z-index: 300;
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+}
+.sheet-veil.on { display: block; }
+
+.sheet {
+  position: fixed; inset: auto 0 0 0;
+  z-index: 400; background: var(--surface);
+  border-radius: 24px 24px 0 0;
+  border-top: 1px solid rgba(255,255,255,0.1);
+  max-height: 93vh; overflow-y: auto;
+  overflow-x: hidden;
+  transform: translateY(100%);
+  transition: transform 0.38s cubic-bezier(.4,0,.2,1);
+  padding-bottom: calc(24px + var(--safe));
+}
+.sheet.on { transform: translateY(0); }
+
+.sheet-handle {
+  width: 38px; height: 4px; border-radius: 2px;
+  background: rgba(255,255,255,0.18);
+  margin: 14px auto 0;
+}
+.sheet-x {
+  position: absolute; top: 12px; right: 14px;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: rgba(255,255,255,0.08); border: none;
+  color: var(--muted); font-size: 0.85rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.sheet-x:active { background: rgba(255,255,255,0.16); }
+
+.sheet-img {
+  width: 100%; aspect-ratio: 16 / 9;
+  object-fit: cover; margin-top: 16px;
+}
+.sheet-body {
+  padding: 20px 20px 0;
+  display: flex; flex-direction: column; gap: 14px;
+}
+.sheet-cat {
+  font-size: 0.48rem; letter-spacing: 0.2em;
+  text-transform: uppercase; color: var(--gold);
+}
+.sheet-name {
+  font-family: var(--fd); font-size: 1.85rem;
+  font-weight: 300; color: var(--white); line-height: 1.05;
+}
+.sheet-price {
+  font-size: 0.98rem; font-weight: 700; color: var(--white);
+}
+.sheet-rule { height: 1px; background: var(--border); }
+.sheet-desc {
+  font-size: 0.76rem; color: var(--muted);
+  line-height: 1.72; font-weight: 300;
+}
+.sheet-label {
+  font-size: 0.5rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--muted);
+  font-weight: 600; margin-bottom: 9px;
+}
+
+/* sizes */
+.sizes { display: flex; gap: 8px; flex-wrap: wrap; }
+.sz {
+  padding: 8px 16px; border-radius: 50px;
+  border: 1px solid rgba(255,255,255,0.18);
+  background: none; color: var(--white);
+  font-family: var(--fn); font-size: 0.62rem;
+  cursor: pointer; transition: all 0.14s;
+  min-width: 48px; text-align: center;
+}
+.sz.on { background: var(--white); color: var(--black); border-color: var(--white); font-weight: 700; }
+.sz:active { background: rgba(255,255,255,0.15); }
+
+/* qty */
+.qty-row {
+  display: flex; align-items: center;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border); border-radius: 12px;
+  width: fit-content; overflow: hidden;
+}
+.qty-btn {
+  width: 46px; height: 46px; background: none; border: none;
+  color: var(--white); font-size: 1.2rem; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.qty-btn:active { background: rgba(255,255,255,0.08); }
+.qty-val {
+  min-width: 46px; text-align: center;
+  font-size: 0.9rem; font-weight: 600; color: var(--white);
+  border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+}
+
+/* add btn */
+.sheet-add {
+  width: 100%; padding: 16px;
+  background: var(--white); color: var(--black);
+  border: none; border-radius: 50px;
+  font-family: var(--fn); font-weight: 700;
+  font-size: 0.65rem; letter-spacing: 0.18em;
+  text-transform: uppercase; cursor: pointer;
+  transition: background 0.15s;
+}
+.sheet-add:active { background: var(--gold); }
+
+/* ═══════════════════════════════════════════════
+   CART — full-screen drawer
+═══════════════════════════════════════════════ */
+.cart-drawer {
+  position: fixed; inset: 0; z-index: 500;
+  background: #0d0d0d;
+  display: flex; flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.38s cubic-bezier(.4,0,.2,1);
+}
+.cart-drawer.on { transform: translateX(0); }
+
+.cart-top {
+  height: var(--nav);
+  display: flex; align-items: center; gap: 12px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border); flex-shrink: 0;
+}
+.cart-back {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: rgba(255,255,255,0.07); border: none;
+  color: var(--white); cursor: pointer; font-size: 1rem;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.cart-back:active { background: rgba(255,255,255,0.16); }
+.cart-heading {
+  font-family: var(--fd); font-size: 1.55rem;
+  font-weight: 300; color: var(--white);
+}
+
+.cart-body { flex: 1; overflow-y: auto; padding: 8px 16px; }
+.cart-empty {
+  text-align: center; color: var(--muted);
+  font-size: 0.8rem; line-height: 1.8;
+  padding: 64px 20px; font-style: italic;
+}
+.cart-row {
+  display: flex; gap: 14px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  align-items: flex-start;
+}
+.cart-row-img {
+  width: 70px; height: 88px; border-radius: 12px;
+  object-fit: cover; flex-shrink: 0;
+}
+.cart-row-info { flex: 1; display: flex; flex-direction: column; gap: 3px; }
+.cart-row-name {
+  font-family: var(--fd); font-size: 1rem;
+  font-weight: 300; color: var(--white); line-height: 1.2;
+}
+.cart-row-meta {
+  font-size: 0.52rem; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--muted);
+}
+.cart-row-price {
+  font-size: 0.8rem; font-weight: 700;
+  color: var(--white); margin-top: 6px;
+}
+.cart-del {
+  background: none; border: none;
+  color: var(--muted); font-size: 1rem; cursor: pointer;
+  padding: 4px 2px; align-self: flex-start;
+  flex-shrink: 0;
+}
+.cart-del:active { color: #e07070; }
+
+.cart-foot {
+  padding: 18px 16px calc(18px + var(--safe));
+  border-top: 1px solid var(--border); flex-shrink: 0;
+}
+.cart-total-row {
+  display: flex; justify-content: space-between;
+  align-items: center; margin-bottom: 16px;
+}
+.cart-total-label {
+  font-size: 0.56rem; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--muted);
+}
+.cart-total-val {
+  font-size: 1.1rem; font-weight: 700; color: var(--white);
+}
+.cart-checkout {
+  width: 100%; padding: 16px;
+  background: var(--white); color: var(--black);
+  border: none; border-radius: 50px;
+  font-family: var(--fn); font-weight: 700;
+  font-size: 0.65rem; letter-spacing: 0.18em;
+  text-transform: uppercase; cursor: pointer;
+  transition: background 0.15s;
+}
+.cart-checkout:active { background: var(--gold); }
+.cart-note {
+  font-size: 0.6rem; color: var(--muted);
+  text-align: center; margin-top: 12px; line-height: 1.55;
+}
+
+/* ═══════════════════════════════════════════════
+   TOAST
+═══════════════════════════════════════════════ */
+.toast {
+  position: fixed; bottom: 96px; left: 50%;
+  transform: translateX(-50%) translateY(10px);
+  background: #1e1e1e; color: var(--white);
+  border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 50px; padding: 12px 22px;
+  font-size: 0.65rem; letter-spacing: 0.07em;
+  white-space: nowrap; z-index: 700;
+  opacity: 0; pointer-events: none;
+  transition: opacity 0.22s, transform 0.22s;
+  max-width: calc(100vw - 40px);
+  overflow: hidden; text-overflow: ellipsis;
+}
+.toast.on { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ═══════════════════════════════════════════════
+   DESKTOP UPGRADES (≥ 768px)
+═══════════════════════════════════════════════ */
+@media (min-width: 768px) {
+  .hero { height: 52vh; max-height: 520px; }
+  .hero-title { font-size: 3.4rem; }
+  .featured-wrap { padding: 28px 32px 0; }
+  .featured-card { min-height: 220px; }
+  .filter-bar { padding: 16px 32px; }
+  .section-head, .vouchers { padding-left: 32px; padding-right: 32px; }
+  .grid { grid-template-columns: repeat(3, 1fr); padding: 0 32px; gap: 14px; }
+  .float-bar { padding: 12px 32px calc(12px + var(--safe)); }
+  .float-btn { max-width: 440px; margin: 0 auto; display: flex; }
+  .footer { margin: 40px 32px 0; }
+}
+@media (min-width: 1024px) {
+  :root { --nav: 70px; }
+  .nav { padding: 0 48px; }
+  .nav-logo img { height: 52px; }
+  .hero { height: 58vh; }
+  .featured-wrap { padding: 36px 48px 0; }
+  .featured-card { grid-template-columns: 36% 1fr; min-height: 240px; }
+  .filter-bar { padding: 16px 48px; }
+  .section-head, .vouchers { padding-left: 48px; padding-right: 48px; }
+  .grid { grid-template-columns: repeat(4, 1fr); padding: 0 48px; }
+  /* sheet becomes a centred modal on desktop */
+  .sheet {
+    max-width: 500px;
+    left: 50%; right: auto;
+    transform: translateX(-50%) translateY(100%);
+    border-radius: 24px;
+    bottom: 32px;
+  }
+  .sheet.on { transform: translateX(-50%) translateY(0); }
+  /* cart becomes side drawer */
+  .cart-drawer { max-width: 420px; left: auto; inset: 0 0 0 auto; }
+  .footer { margin-left: 48px; margin-right: 48px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════ NAV ═══════ -->
+<nav class="nav">
+  <a class="nav-back" href="index.html" aria-label="Back">←</a>
+  <div class="nav-logo">
+    <img src="images/logo.png.png" alt="Nomads Adventures" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"/>
+    <span style="display:none;font-family:'Cormorant Garamond',serif;font-size:1.1rem;letter-spacing:0.18em;color:#f8f6f2;">NOMAD</span>
+  </div>
+  <button class="nav-cart" id="cartBtn" aria-label="Cart">
+    🛍
+    <span class="cart-badge" id="cartBadge">0</span>
+  </button>
+</nav>
+
+<!-- ═══════ HERO ═══════ -->
+<div class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-text">
+    <div class="eyebrow">Nomads Store</div>
+    <h1 class="hero-title">Gear up for the <em>journey</em></h1>
+  </div>
+</div>
+
+<!-- ═══════ FEATURED ═══════ -->
+<div class="featured-wrap">
+  <div class="featured-label">✦ Editor's pick</div>
+  <div class="featured-card" onclick="openSheet(0)">
+    <div class="featured-img">
+      <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600&q=80" alt="Explorer's Kit" loading="lazy"/>
+    </div>
+    <div class="featured-body">
+      <div class="featured-tag">Limited edition</div>
+      <div class="featured-name">The <em>Explorer's Kit</em></div>
+      <div class="featured-desc">Tote, mug, journal & bandana — everything for a day out.</div>
+      <div class="featured-price">KES 4,800</div>
+      <button class="featured-add" onclick="event.stopPropagation();quickAdd(0)">Add to cart</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ FILTER PILLS ═══════ -->
+<div class="filter-bar" id="filterBar">
+  <button class="pill active" data-f="all">All</button>
+  <button class="pill" data-f="apparel">Apparel</button>
+  <button class="pill" data-f="gear">Gear</button>
+  <button class="pill" data-f="accessories">Accessories</button>
+  <button class="pill" data-f="vouchers">Vouchers</button>
+</div>
+
+<!-- ═══════ PRODUCTS ═══════ -->
+<div class="section-head">
+  <div class="section-title">All <em>products</em></div>
+  <div class="item-count" id="itemCount">8 items</div>
+</div>
+
+<div class="grid" id="grid">
+
+  <div class="pcard" data-f="apparel" data-i="1">
+    <div class="pcard-img">
+      <img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=500&q=75" alt="Nomads Classic Tee" loading="lazy"/>
+      <span class="badge badge-new">New</span>
+    </div>
+    <div class="pcard-info">
+      <div class="pcard-cat">Apparel</div>
+      <div class="pcard-name">Nomads Classic Tee</div>
+      <div class="pcard-prices"><span class="pcard-price">KES 3,200</span></div>
+      <div class="pcard-btn"><button onclick="event.stopPropagation();openSheet(1)">Select size →</button></div>
+    </div>
+  </div>
+
+  <div class="pcard" data-f="gear" data-i="2">
+    <div class="pcard-img">
+      <img src="https://images.unsplash.com/photo-1622260614153-03223fb72052?w=500&q=75" alt="Trail Daypack" loading="lazy"/>
+      <span class="badge badge-ltd">Limited</span>
+    </div>
+    <div class="pcard-info">
+      <div class="pcard-cat">Gear</div>
+      <div class="pcard-name">Trail Daypack 22L</div>
+      <div class="pcard-prices"><span class="pcard-price">KES 7,500</span></div>
+      <div class="pcard-btn"><button onclick="event.stopPropagation();quickAdd(2)">Add to cart</button></div>
+    </div>
+  </div>
+
+  <div class="pcard" data-f="accessories" data-i="3">
+    <div class="pcard-img">
+      <img src="https://images.unsplash.com/photo-1544816155-12df9643f363?w=500&q=75" alt="Camp Enamel Mug" loading="lazy"/>
+    </div>
+    <div class="pcard-info">
+      <div class="pcard-cat">Accessories</div>
+      <div class="pcard-name">Camp Enamel Mug</div>
+      <div class="pcard-prices"><span class="pcard-price">KES 1,200</span></div>
+      <div class="pcard-btn"><button onclick="event.stopPropagation();quickAdd(3)">Add to cart</button></div>
+    </div>
+  </div>
+
+  <div class="pcard" data-f="apparel" data-i="4">
+    <div class="pcard-img">
+      <img src="https://images.unsplash.com/photo-1556306535-0f09a537f0a3?w=500&q=75" alt="Washed Trail Cap" loading="lazy"/>
+      <span class="badge badge-sale">Sale</span>
+    </div>
+    <div class="pcard-info">
+      <div class="pcard-cat">Apparel</div>
+      <div class="pcard-name">Washed Trail Cap</div>
+      <div class="pcard-prices">
+        <span class="pcard-price">KES 1,800</span>
+        <span class="pcard-old">KES 2,400</span>
+      </div>
+      <div class="pcard-btn"><button onclick="event.stopPropagation();quickAdd(4)">Add to cart</button></div>
+    </div>
+  </div>
+
+  <div class="pcard" data-f="accessories" data-i="5">
+    <div class="pcard-img">
+      <img src="https://images.unsplash.com/photo-1585664811087-47f65abbad64?w=500&q=75" alt="Field Journal" loading="lazy"/>
+    </div>
+    <div class="pcard-info">
+      <div class="pcard-cat">Accessories</div>
+      <div class="pcard-name">Field Journal</div>
+      <div class="pcard-prices"><span class="pcard-price">KES 950</span></div>
+      <div class="pcard-btn"><button onclick="event.stopPropagation();quickAdd(5)">Add to cart</button></div>
+    </div>
+  </div>
+
+  <div class="pcard" data-f="apparel" data-i="6">
+    <div class="pcard-img">
+      <img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=500&q=75" alt="Packable Windbreaker" loading="lazy"/>
+      <span class="badge badge-new">New</span>
+    </div>
+    <div class="pcard-info">
+      <div class="pcard-cat">Apparel</div>
+      <div class="pcard-name">Packable Windbreaker</div>
+      <div class="pcard-prices"><span class="pcard-price">KES 5,500</span></div>
+      <div class="pcard-btn"><button onclick="event.stopPropagation();openSheet(6)">Select size →</button></div>
+    </div>
+  </div>
+
+  <div class="pcard" data-f="gear" data-i="7">
+    <div class="pcard-img">
+      <img src="https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=500&q=75" alt="Insulated Bottle" loading="lazy"/>
+    </div>
+    <div class="pcard-info">
+      <div class="pcard-cat">Gear</div>
+      <div class="pcard-name">Insulated Bottle 750ml</div>
+      <div class="pcard-prices"><span class="pcard-price">KES 2,800</span></div>
+      <div class="pcard-btn"><button onclick="event.stopPropagation();quickAdd(7)">Add to cart</button></div>
+    </div>
+  </div>
+
+  <div class="pcard" data-f="accessories" data-i="8">
+    <div class="pcard-img">
+      <img src="https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=500&q=75" alt="Merino Bandana" loading="lazy"/>
+    </div>
+    <div class="pcard-info">
+      <div class="pcard-cat">Accessories</div>
+      <div class="pcard-name">Merino Bandana</div>
+      <div class="pcard-prices"><span class="pcard-price">KES 650</span></div>
+      <div class="pcard-btn"><button onclick="event.stopPropagation();quickAdd(8)">Add to cart</button></div>
+    </div>
+  </div>
+
+</div><!-- /grid -->
+
+<!-- ═══════ VOUCHERS ═══════ -->
+<div class="vouchers" id="vouchersSection">
+  <div class="section-head" style="padding-left:0;padding-right:0;">
+    <div class="section-title">Gift <em>vouchers</em></div>
+  </div>
+
+  <div class="v-card" onclick="quickAdd(90)">
+    <div class="v-bg" style="background-image:url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800&q=80')"></div>
+    <div class="v-body">
+      <div class="v-amount">KES 2,500</div>
+      <div class="v-name">Explorer Voucher</div>
+      <div class="v-desc">Half-day hangout or solo day trip. Redeemable on any experience.</div>
+      <button class="v-btn" onclick="event.stopPropagation();quickAdd(90)">Buy voucher</button>
+    </div>
+  </div>
+
+  <div class="v-card" onclick="quickAdd(91)">
+    <div class="v-bg" style="background-image:url('https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=800&q=80')"></div>
+    <div class="v-body">
+      <div class="v-amount">KES 5,000</div>
+      <div class="v-name">Adventurer Voucher</div>
+      <div class="v-desc">Full-day trip with transport and meals. Our most popular gift.</div>
+      <button class="v-btn" onclick="event.stopPropagation();quickAdd(91)">Buy voucher</button>
+    </div>
+  </div>
+
+  <div class="v-card" onclick="quickAdd(92)">
+    <div class="v-bg" style="background-image:url('https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=800&q=80')"></div>
+    <div class="v-body">
+      <div class="v-amount">KES 10,000</div>
+      <div class="v-name">Nomad Voucher</div>
+      <div class="v-desc">Premium experience or team trip for two. The ultimate adventure gift.</div>
+      <button class="v-btn" onclick="event.stopPropagation();quickAdd(92)">Buy voucher</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ FOOTER ═══════ -->
+<div class="footer">
+  <img src="90031.png" alt="Nomad Adventures" onerror="this.style.display='none'"/>
+  <div class="footer-links">
+    <a href="index.html">Trips</a>
+    <a href="index.html#book">Book</a>
+    <a href="shop.html">Shop</a>
+    <a href="index.html#contact">Contact</a>
+  </div>
+  <div class="footer-copy">© 2026 Nomad Adventures · All rights reserved</div>
+</div>
+
+<!-- ═══════ FLOAT CART BAR ═══════ -->
+<div class="float-bar" id="floatBar">
+  <button class="float-btn" onclick="openCart()">
+    <span class="float-left">
+      <span class="float-dot" id="floatCount">0</span>
+      View cart
+    </span>
+    <span class="float-total" id="floatTotal">KES 0</span>
+  </button>
+</div>
+
+<!-- ═══════ BOTTOM SHEET ═══════ -->
+<div class="sheet-veil" id="veil" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <button class="sheet-x" onclick="closeSheet()">✕</button>
+  <img class="sheet-img" id="sheetImg" src="" alt="" loading="lazy"/>
+  <div class="sheet-body">
+    <div class="sheet-cat"  id="sheetCat"></div>
+    <div class="sheet-name" id="sheetName"></div>
+    <div class="sheet-price" id="sheetPrice"></div>
+    <div class="sheet-rule"></div>
+    <div class="sheet-desc" id="sheetDesc"></div>
+    <div id="sizeSection">
+      <div class="sheet-label">Size</div>
+      <div class="sizes" id="sizesEl"></div>
+    </div>
+    <div>
+      <div class="sheet-label">Quantity</div>
+      <div class="qty-row">
+        <button class="qty-btn" onclick="chQty(-1)">−</button>
+        <span class="qty-val" id="qtyVal">1</span>
+        <button class="qty-btn" onclick="chQty(1)">+</button>
+      </div>
+    </div>
+    <button class="sheet-add" id="sheetAdd">Add to cart</button>
+  </div>
+</div>
+
+<!-- ═══════ CART DRAWER ═══════ -->
+<div class="cart-drawer" id="cartDrawer">
+  <div class="cart-top">
+    <button class="cart-back" onclick="closeCart()">←</button>
+    <div class="cart-heading">Your cart</div>
+  </div>
+  <div class="cart-body" id="cartBody">
+    <div class="cart-empty">Your cart is empty.<br>Browse the shop and add something.</div>
+  </div>
+  <div class="cart-foot">
+    <div class="cart-total-row">
+      <span class="cart-total-label">Total</span>
+      <span class="cart-total-val" id="cartTotal">KES 0</span>
+    </div>
+    <button class="cart-checkout" onclick="checkout()">Proceed to checkout</button>
+    <div class="cart-note">We'll contact you to confirm your order and arrange payment.</div>
+  </div>
+</div>
+
+<!-- ═══════ TOAST ═══════ -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* ── Product catalogue ───────────────────────────────────── */
+const P = {
+  0:  { name:"Explorer's Kit",       cat:'Bundle',      price:4800,  img:'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&q=80', desc:'Canvas tote, enamel mug, field journal, and merino bandana — all stamped with the Nomads mark. Presented in a kraft gift box.', sizes:['One size'] },
+  1:  { name:'Nomads Classic Tee',   cat:'Apparel',     price:3200,  img:'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=80', desc:'100% organic cotton, garment washed for a lived-in feel. Minimal Nomads logo screen-printed at chest. Pre-shrunk, runs true to size.', sizes:['XS','S','M','L','XL','XXL'] },
+  2:  { name:'Trail Daypack 22L',    cat:'Gear',        price:7500,  img:'https://images.unsplash.com/photo-1622260614153-03223fb72052?w=800&q=80', desc:'Ripstop nylon, padded back panel, hydration sleeve, hidden water bottle pocket. Built for a long day out on the trail.', sizes:['One size'] },
+  3:  { name:'Camp Enamel Mug',      cat:'Accessories', price:1200,  img:'https://images.unsplash.com/photo-1544816155-12df9643f363?w=800&q=80', desc:'Speckled enamel, steel rim, double-walled base. 350ml. The mug that earns its place at the fire.', sizes:['One size'] },
+  4:  { name:'Washed Trail Cap',     cat:'Apparel',     price:1800,  img:'https://images.unsplash.com/photo-1556306535-0f09a537f0a3?w=800&q=80', desc:'Sun-faded washed cotton, unstructured crown, antique brass D-ring. Embroidered Nomads patch. Looks better every wear.', sizes:['One size'] },
+  5:  { name:'Field Journal',        cat:'Accessories', price:950,   img:'https://images.unsplash.com/photo-1585664811087-47f65abbad64?w=800&q=80', desc:'192 pages, lay-flat binding. Grid and lined pages, weatherproof matte cover with embossed Nomads mark. A5 size.', sizes:['One size'] },
+  6:  { name:'Packable Windbreaker', cat:'Apparel',     price:5500,  img:'https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800&q=80', desc:'Packs into its own chest pocket. Ripstop nylon, taped seams, DWR coating. Minimal branding. Water bottle–sized when packed.', sizes:['XS','S','M','L','XL'] },
+  7:  { name:'Insulated Bottle 750ml',cat:'Gear',       price:2800,  img:'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?w=800&q=80', desc:'18/8 stainless steel, double-wall vacuum. 18 hrs cold, 12 hrs hot. Wide-mouth lid. Etched Nomads wordmark.', sizes:['One size'] },
+  8:  { name:'Merino Bandana',       cat:'Accessories', price:650,   img:'https://images.unsplash.com/photo-1501196354995-cbb51c65aaea?w=800&q=80', desc:'100% fine merino wool. Quick-dry, naturally odour-resistant. 55×55cm square. Neck, head, wrist — multi-use on every trip.', sizes:['One size'] },
+  90: { name:'Explorer Voucher',     cat:'Voucher',     price:2500,  img:'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=800&q=80', desc:'Redeemable on any half-day hangout or solo day trip. Valid 12 months from purchase.', sizes:['Gift'] },
+  91: { name:'Adventurer Voucher',   cat:'Voucher',     price:5000,  img:'https://images.unsplash.com/photo-1469474968028-56623f02e42e?w=800&q=80', desc:'Covers a full-day trip including transport and meals. Our most popular gift. Valid 12 months.', sizes:['Gift'] },
+  92: { name:'Nomad Voucher',        cat:'Voucher',     price:10000, img:'https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?w=800&q=80', desc:'Premium experience or team trip for two. The ultimate adventure gift. Valid 12 months.', sizes:['Gift'] },
+};
+
+/* ── State ───────────────────────────────────────────────── */
+let cart = [], sheetQty = 1, sheetSize = '', sheetIdx = null;
+
+/* ── Filter ──────────────────────────────────────────────── */
+document.querySelectorAll('.pill').forEach(p => {
+  p.addEventListener('click', () => {
+    document.querySelectorAll('.pill').forEach(x => x.classList.remove('active'));
+    p.classList.add('active');
+    const f = p.dataset.f;
+    if (f === 'vouchers') {
+      document.getElementById('vouchersSection').scrollIntoView({ behavior: 'smooth' });
+      return;
+    }
+    const cards = document.querySelectorAll('.pcard');
+    let n = 0;
+    cards.forEach(c => {
+      const show = f === 'all' || c.dataset.f === f;
+      c.style.display = show ? '' : 'none';
+      if (show) n++;
+    });
+    document.getElementById('itemCount').textContent = n + ' item' + (n !== 1 ? 's' : '');
+  });
+});
+
+/* ── Card taps → sheet ───────────────────────────────────── */
+document.querySelectorAll('.pcard').forEach(c =>
+  c.addEventListener('click', () => openSheet(+c.dataset.i))
+);
+
+/* ── Bottom sheet ────────────────────────────────────────── */
+function openSheet(idx) {
+  const p = P[idx]; if (!p) return;
+  sheetIdx = idx; sheetQty = 1; sheetSize = p.sizes[0];
+  document.getElementById('sheetImg').src   = p.img;
+  document.getElementById('sheetCat').textContent   = p.cat;
+  document.getElementById('sheetName').textContent  = p.name;
+  document.getElementById('sheetPrice').textContent = 'KES ' + p.price.toLocaleString();
+  document.getElementById('sheetDesc').textContent  = p.desc;
+  document.getElementById('qtyVal').textContent     = 1;
+
+  const ss = document.getElementById('sizeSection');
+  const se = document.getElementById('sizesEl');
+  se.innerHTML = '';
+  const isFixed = p.sizes.length === 1 && (p.sizes[0] === 'One size' || p.sizes[0] === 'Gift');
+  ss.style.display = isFixed ? 'none' : 'block';
+  if (!isFixed) {
+    p.sizes.forEach(s => {
+      const b = document.createElement('button');
+      b.className = 'sz' + (s === sheetSize ? ' on' : '');
+      b.textContent = s;
+      b.onclick = () => {
+        sheetSize = s;
+        se.querySelectorAll('.sz').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+      };
+      se.appendChild(b);
+    });
+  }
+
+  document.getElementById('sheetAdd').onclick = () => {
+    for (let i = 0; i < sheetQty; i++) addItem(idx, sheetSize);
+    closeSheet();
+  };
+
+  document.getElementById('veil').classList.add('on');
+  document.getElementById('sheet').classList.add('on');
+  document.body.style.overflow = 'hidden';
+}
+function closeSheet() {
+  document.getElementById('veil').classList.remove('on');
+  document.getElementById('sheet').classList.remove('on');
+  document.body.style.overflow = '';
+}
+function chQty(d) {
+  sheetQty = Math.max(1, Math.min(10, sheetQty + d));
+  document.getElementById('qtyVal').textContent = sheetQty;
+}
+
+/* ── Quick add (no size needed) ──────────────────────────── */
+function quickAdd(idx) { addItem(idx, P[idx].sizes[0]); }
+
+/* ── Cart ────────────────────────────────────────────────── */
+function addItem(idx, size) {
+  cart.push({ idx, name: P[idx].name, price: P[idx].price, img: P[idx].img, cat: P[idx].cat, size, id: Date.now() + Math.random() });
+  syncCart();
+  toast('✓ ' + P[idx].name + ' added');
+}
+function removeItem(id) { cart = cart.filter(i => i.id !== id); syncCart(); }
+
+function syncCart() {
+  const n     = cart.length;
+  const total = cart.reduce((s, i) => s + i.price, 0);
+  const fmt   = 'KES ' + total.toLocaleString();
+
+  /* badge */
+  const b = document.getElementById('cartBadge');
+  b.textContent = n; b.classList.toggle('on', n > 0);
+
+  /* float bar */
+  const fb = document.getElementById('floatBar');
+  fb.classList.toggle('on', n > 0);
+  document.getElementById('floatCount').textContent = n;
+  document.getElementById('floatTotal').textContent = fmt;
+
+  /* cart total */
+  document.getElementById('cartTotal').textContent = fmt;
+
+  /* cart rows */
+  const body = document.getElementById('cartBody');
+  if (!n) { body.innerHTML = '<div class="cart-empty">Your cart is empty.<br>Browse the shop and add something.</div>'; return; }
+  body.innerHTML = cart.map(item => `
+    <div class="cart-row">
+      <img class="cart-row-img" src="${item.img}" alt="${item.name}" loading="lazy"/>
+      <div class="cart-row-info">
+        <div class="cart-row-name">${item.name}</div>
+        <div class="cart-row-meta">${item.cat} · ${item.size}</div>
+        <div class="cart-row-price">KES ${item.price.toLocaleString()}</div>
+      </div>
+      <button class="cart-del" onclick="removeItem(${item.id})">✕</button>
+    </div>`).join('');
+}
+
+function openCart()  { document.getElementById('cartDrawer').classList.add('on'); document.body.style.overflow='hidden'; }
+function closeCart() { document.getElementById('cartDrawer').classList.remove('on'); document.body.style.overflow=''; }
+document.getElementById('cartBtn').addEventListener('click', openCart);
+
+function checkout() { cart=[]; syncCart(); closeCart(); toast('✓ Order received — we\'ll be in touch'); }
+
+/* ── Toast ───────────────────────────────────────────────── */
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 2800);
+}
+
+/* ── Init ────────────────────────────────────────────────── */
+syncCart();
+</script>
+</body>
+</html>

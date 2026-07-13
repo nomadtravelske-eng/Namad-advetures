@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no" />
+<title>Nomad Adventures — Charades</title>
+<style>
+  :root {
+    --red: #E30613;
+    --black: #0A0A0A;
+    --border: #333;
+    --muted: #8a8a8a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; padding: 0; background: var(--black); color: #fff;
+    font-family: Helvetica, Arial, sans-serif;
+    height: 100%;
+  }
+  #app {
+    max-width: 440px; margin: 0 auto; min-height: 100vh;
+    display: flex; flex-direction: column;
+    padding: 24px 20px 32px; position: relative;
+  }
+  .nav-back {
+  width: 36px; height: 36px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255,255,255,0.07); border: none; border-radius: 50px;
+  color: var(--white); font-size: 1rem; text-decoration: none;
+  transition: background 0.15s;
+}
+.nav-back:active { background: rgba(255,255,255,0.16);
+}
+.nav-logo {
+  flex: 1; display: flex; justify-content: center;
+}
+  .header { display: flex; flex-direction: column; align-items: center; margin-bottom: 22px; }
+  .header .nomad { margin-top: 8px; font-size: 18px; font-weight: 700; letter-spacing: 0.35em; }
+  .header .adventures { font-size: 10px; margin-top: 4px; letter-spacing: 0.4em; color: var(--red); }
+  .header .charades { font-size: 9px; margin-top: 8px; letter-spacing: 0.3em; color: #555; }
+
+  .eyebrow { font-size: 11px; letter-spacing: 0.2em; color: #999; margin-bottom: 10px; text-transform: uppercase; }
+  .row { display: flex; gap: 8px; }
+  .col { display: flex; flex-direction: column; gap: 8px; }
+  .mb-6 { margin-bottom: 24px; }
+  .mb-8 { margin-bottom: 30px; }
+  .mb-10 { margin-bottom: 38px; }
+
+  button, input { font-family: inherit; }
+
+  .btn {
+    flex: 1; padding: 13px 10px; border-radius: 10px; border: 1px solid var(--border);
+    background: transparent; color: #fff; font-weight: 700; font-size: 14px;
+    display: flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer;
+  }
+  .btn.active { border-color: var(--red); background: var(--red); color: #000; }
+  .btn.tint { border-color: var(--red); background: rgba(227,6,19,0.08); }
+
+  .cat-btn {
+    width: 100%; text-align: left; padding: 13px 16px; border-radius: 10px;
+    border: 1px solid var(--border); background: transparent; color: #fff; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .cat-btn.active { border-color: var(--red); background: rgba(227,6,19,0.08); }
+  .cat-name { font-weight: 700; font-size: 14px; }
+  .cat-count { font-size: 10px; letter-spacing: 0.05em; color: #555; }
+  .cat-count.active { color: var(--red); }
+
+  .team-input {
+    width: 100%; padding: 13px 16px; border-radius: 10px; border: 1px solid var(--border);
+    background: transparent; color: #fff; font-weight: 700; font-size: 14px; outline: none;
+  }
+
+  .primary-btn {
+    width: 100%; padding: 16px; border-radius: 10px; border: none; background: var(--red);
+    color: #000; font-weight: 700; font-size: 14px; letter-spacing: 0.2em; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .ghost-btn {
+    width: 100%; padding: 13px; border-radius: 10px; border: 1px solid var(--border);
+    background: transparent; color: #fff; font-weight: 700; font-size: 13px; letter-spacing: 0.15em;
+    cursor: pointer;
+  }
+  .text-btn { background: none; border: none; color: var(--muted); font-size: 13px; cursor: pointer; padding: 12px; }
+
+  .flex-1 { flex: 1; display: flex; flex-direction: column; }
+  .center { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+  .mt-auto { margin-top: auto; }
+
+  .timerbar-track { width: 100%; height: 4px; background: #262626; border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
+  .timerbar-fill { height: 100%; border-radius: 4px; background: var(--red); transition: width 1s linear; }
+  .stat-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 32px; font-size: 11px; letter-spacing: 0.15em; color: #999; }
+  .stat-time { font-weight: 700; font-size: 18px; color: #fff; }
+
+  .card-cat { font-size: 10px; letter-spacing: 0.3em; margin-bottom: 16px; font-weight: 700; }
+  .card-term { font-size: 30px; font-weight: 700; line-height: 1.3; }
+
+  .chip { font-size: 12px; padding: 5px 12px; border-radius: 999px; border: 1px solid var(--red); display: inline-block; }
+  .chip.skip { border-color: #444; color: #999; }
+  .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  .score-big { font-size: 48px; font-weight: 700; color: var(--red); }
+  .score-mini-wrap { display: flex; gap: 32px; justify-content: center; margin-bottom: 30px; }
+  .score-mini-label { font-size: 10px; letter-spacing: 0.15em; color: #666; margin-bottom: 4px; }
+  .score-mini-val { font-size: 24px; font-weight: 700; }
+
+  .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 24px; background: rgba(10,10,10,0.92); }
+  .sheet { width: 100%; border-radius: 14px; border: 1px solid var(--border); background: var(--black); padding: 20px; }
+  .sheet-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .sheet-sub { font-size: 12px; color: #999; margin-bottom: 20px; }
+
+  input[type="text"]::placeholder { color: #555; }
+</style>
+</head>
+<body>
+  <a class="nav-back" href="index.html" aria-label="Back">←</a>
+<div id="app"></div>
+
+<script>
+const CATEGORIES = {
+  ADVENTURE: {
+    label: "Adventure & Outdoors", accent: "#E30613",
+    cards: ["Safari game drive","Pitching a tent","Bungee jumping","White-water rafting",
+      "Zip-lining through a forest","Climbing Mount Kenya","Sandboarding down a dune",
+      "Hot air balloon ride","Camel trekking","Rock climbing","Kayaking down a river",
+      "Spotting eyes on a night drive","Building a bonfire","Trail running","Snorkeling",
+      "Scuba diving","Mountain biking","Horseback riding","Fishing at a lake",
+      "Abseiling down a waterfall"]
+  },
+  SHENG: {
+    label: "Sheng & Street Culture", accent: "#E30613",
+    cards: ["Poa (chilling)","Fiti (all good)","Noma (wild moment)","Msee (old man walking)",
+      "Buda (dad giving advice)","Manzi (girl fixing her hair)","Chapaa (counting money)",
+      "Kubamba (hooking up a deal)","Mathree conductor calling stage","Kupiga stori (long gossip)",
+      "Ndai (flexing a car)","Sonko (flashy rich person)","Mrembo (posing, beautiful)",
+      "Kubangaiza (hustling a plan)","Kupiga chizi (acting crazy)","Wasee (calling your crew)",
+      "Dodging kanju askari","Fanya haraka (rushing)","Otongolo (shady character)",
+      "Kutoka job (dead tired)"]
+  },
+  KNOWLEDGE: {
+    label: "General Knowledge", accent: "#FFFFFF",
+    cards: ["The Great Migration","The Big Five","Mount Kilimanjaro","Standing on the Equator",
+      "The Rift Valley","Lake Victoria","Nairobi National Park","A cheetah sprinting",
+      "Planting a tree, Wangari Maathai style","Running an 800m lap","Sending an M-Pesa payment",
+      "Making ugali","Grilling nyama choma","An ostrich running","Casting a vote",
+      "Riding a boda boda","Playing chess","A solar eclipse","A volcano erupting",
+      "Birds flying in migration formation"]
+  },
+  NOMADLIFE: {
+    label: "Nomad Life & Culture", accent: "#E30613",
+    cards: ["Sauti Sol performing","Dropping a rap punchline","Wearing a khanga",
+      "Wrapping a kikoy at the beach","Traditional Isukuti dance","Harambee (pulling together)",
+      "Chai break","Frying mandazi","Sunday nyama choma with family","Telling stories by the fire",
+      "DJ spinning at camp","Sunset selfie","Sundowner drinks","Backpacking with a heavy bag",
+      "Posing for a group photo","Following GPS to camp","Tent flapping in the wind",
+      "Singing around the campfire","Building a road-trip playlist","Greeting an elder with respect"]
+  }
+};
+
+const RED = "#E30613";
+
+const ICONS = {
+  check: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>',
+  x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>',
+  play: '<svg width="16" height="16" viewBox="0 0 24 24" fill="black" stroke="black" stroke-width="1"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>',
+  rotate: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>',
+  users: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>',
+  user: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>',
+  flag: '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"></path><line x1="4" y1="22" x2="4" y2="15"></line></svg>',
+  walker: '<svg width="30" height="33" viewBox="0 0 40 44" fill="none"><circle cx="20" cy="8" r="5" stroke="white" stroke-width="1.6"/><path d="M20 14 C18 22 24 26 19 32" stroke="white" stroke-width="1.6" stroke-linecap="round"/><path d="M19 32 L12 42" stroke="white" stroke-width="1.6" stroke-linecap="round"/><path d="M19 32 L26 42" stroke="white" stroke-width="1.6" stroke-linecap="round"/><line x1="2" y1="42" x2="38" y2="42" stroke="white" stroke-width="1.2"/></svg>'
+};
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+const SCREENS = { SETUP:"setup", TRANSITION:"transition", PLAYING:"playing", TURN_SUMMARY:"turn_summary", MATCH_RESULTS:"match_results", RESULTS:"results" };
+
+let state = {
+  screen: SCREENS.SETUP,
+  mode: "teams",
+  selected: new Set(Object.keys(CATEGORIES)),
+  duration: 60,
+  roundsPerTeam: 3,
+  targetRounds: 3,
+  teamNames: ["Team 1", "Team 2"],
+  deck: [],
+  deckIndex: 0,
+  timeLeft: 60,
+  correct: [],
+  skipped: [],
+  running: false,
+  teamScores: [0,0],
+  turnsPlayed: [0,0],
+  currentTeam: 0,
+  showQuit: false,
+  tiebreaker: false,
+};
+
+let timerHandle = null;
+
+function buildFreshDeck() {
+  let pool = [];
+  state.selected.forEach(key => {
+    CATEGORIES[key].cards.forEach(term => pool.push({key, term}));
+  });
+  return shuffle(pool);
+}
+
+function currentCard() {
+  if (state.deck.length === 0) return null;
+  return state.deck[state.deckIndex % state.deck.length];
+}
+
+function drawNext() {
+  state.deckIndex += 1;
+  if (state.deckIndex >= state.deck.length) {
+    state.deck = state.deck.concat(buildFreshDeck());
+  }
+}
+
+function toggleCategory(key) {
+  if (state.selected.has(key)) {
+    if (state.selected.size > 1) state.selected.delete(key);
+  } else state.selected.add(key);
+  render();
+}
+
+function setMode(m) { state.mode = m; render(); }
+function setDuration(d) { state.duration = d; render(); }
+function setRoundsPerTeam(r) { state.roundsPerTeam = r; render(); }
+function setTeamName(i, v) { state.teamNames[i] = v || ("Team " + (i+1)); }
+
+function tick() {
+  if (!state.running) return;
+  if (state.timeLeft <= 0) { endTurn(); return; }
+  timerHandle = setTimeout(() => { state.timeLeft -= 1; render(); tick(); }, 1000);
+}
+
+function beginTurn() {
+  state.correct = []; state.skipped = [];
+  state.timeLeft = state.duration;
+  state.screen = SCREENS.PLAYING;
+  state.running = true;
+  render();
+  clearTimeout(timerHandle);
+  tick();
+}
+
+function startMatch() {
+  state.deck = buildFreshDeck();
+  state.deckIndex = 0;
+  state.teamScores = [0,0];
+  state.turnsPlayed = [0,0];
+  state.currentTeam = 0;
+  state.targetRounds = state.roundsPerTeam;
+  state.tiebreaker = false;
+  if (state.mode === "teams") {
+    state.screen = SCREENS.TRANSITION;
+    render();
+  } else {
+    beginTurn();
+  }
+}
+
+function endTurn() {
+  clearTimeout(timerHandle);
+  state.running = false;
+  if (state.mode === "practice") {
+    state.screen = SCREENS.RESULTS;
+    render();
+    return;
+  }
+  state.teamScores[state.currentTeam] += state.correct.length;
+  state.turnsPlayed[state.currentTeam] += 1;
+  state.screen = SCREENS.TURN_SUMMARY;
+  render();
+}
+
+function advance(result) {
+  const c = currentCard();
+  if (!c) return;
+  if (result === "correct") state.correct.push(c);
+  else state.skipped.push(c);
+  drawNext();
+  render();
+}
+
+function requestQuit() { state.showQuit = true; render(); }
+function cancelQuit() { state.showQuit = false; render(); }
+function confirmEndTurn() { state.showQuit = false; endTurn(); }
+function confirmQuitMatch() {
+  state.showQuit = false;
+  clearTimeout(timerHandle);
+  state.running = false;
+  state.screen = SCREENS.SETUP;
+  render();
+}
+
+function goNextAfterSummary() {
+  const doneAll = state.turnsPlayed[0] >= state.targetRounds && state.turnsPlayed[1] >= state.targetRounds;
+  if (doneAll) { state.screen = SCREENS.MATCH_RESULTS; }
+  else {
+    state.currentTeam = state.currentTeam === 0 ? 1 : 0;
+    state.screen = SCREENS.TRANSITION;
+  }
+  render();
+}
+
+function backToSetup() { state.tiebreaker = false; state.screen = SCREENS.SETUP; render(); }
+function rematch() {
+  state.teamScores = [0,0];
+  state.turnsPlayed = [0,0];
+  state.currentTeam = 0;
+  state.tiebreaker = false;
+  state.targetRounds = state.roundsPerTeam;
+  state.deck = buildFreshDeck();
+  state.deckIndex = 0;
+  state.screen = SCREENS.TRANSITION;
+  render();
+}
+function playTiebreaker() {
+  state.targetRounds += 1;
+  state.currentTeam = 0;
+  state.tiebreaker = true;
+  state.screen = SCREENS.TRANSITION;
+  render();
+}
+
+function header() {
+  return `<div class="header">
+    <img src="images/logo.png" alt="Nomad Adventures" style="width:200px; max-width:70%; height:auto; display:block;" />
+    <div class="charades">CHARADES</div>
+  </div>`;
+}
+
+function renderSetup() {
+  const catRows = Object.entries(CATEGORIES).map(([key, cat]) => {
+    const active = state.selected.has(key);
+    return `<button class="cat-btn ${active ? 'active' : ''}" onclick="toggleCategory('${key}')">
+      <span class="cat-name">${cat.label}</span>
+      <span class="cat-count ${active ? 'active' : ''}">${cat.cards.length} CARDS</span>
+    </button>`;
+  }).join("");
+
+  const teamsBlock = state.mode === "teams" ? `
+    <div class="eyebrow">Team names</div>
+    <div class="col mb-6">
+      <input class="team-input" value="${state.teamNames[0]}" maxlength="16" placeholder="Team 1"
+        oninput="setTeamName(0, this.value)" />
+      <input class="team-input" value="${state.teamNames[1]}" maxlength="16" placeholder="Team 2"
+        oninput="setTeamName(1, this.value)" />
+    </div>
+    <div class="eyebrow">Turns per team</div>
+    <div class="row mb-8">
+      ${[1,2,3,5].map(r => `<button class="btn ${state.roundsPerTeam===r?'active':''}" onclick="setRoundsPerTeam(${r})">${r}</button>`).join("")}
+    </div>
+  ` : "";
+
+  return `
+    <div class="flex-1">
+      <div class="eyebrow">Game mode</div>
+      <div class="row mb-8">
+        <button class="btn ${state.mode==='practice'?'active':''}" onclick="setMode('practice')">${ICONS.user} PRACTICE</button>
+        <button class="btn ${state.mode==='teams'?'active':''}" onclick="setMode('teams')">${ICONS.users} 2 TEAMS</button>
+      </div>
+      ${teamsBlock}
+      <div class="eyebrow">Choose categories</div>
+      <div class="col mb-8">${catRows}</div>
+      <div class="eyebrow">${state.mode==='teams' ? 'Turn length' : 'Round length'}</div>
+      <div class="row mb-10">
+        ${[30,60,90].map(d => `<button class="btn ${state.duration===d?'active':''}" onclick="setDuration(${d})">${d}s</button>`).join("")}
+      </div>
+      <div class="mt-auto">
+        <button class="primary-btn" onclick="startMatch()">${ICONS.play} ${state.mode==='teams'?'START MATCH':'START ROUND'}</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderTransition() {
+  const eyebrow = state.tiebreaker
+    ? "TIE-BREAKER ROUND"
+    : `TURN ${state.turnsPlayed[state.currentTeam]+1} OF ${state.targetRounds}`;
+  return `
+    <div class="flex-1 center">
+      <div class="eyebrow" style="margin-bottom:12px; ${state.tiebreaker ? `color:${RED};` : ''}">${eyebrow}</div>
+      <div style="font-size:30px; font-weight:700; margin-bottom:8px;">${state.teamNames[state.currentTeam]}</div>
+      <div style="font-size:14px; color:#999; margin-bottom:40px;">Pass the phone. Get ready to act!</div>
+      <div class="score-mini-wrap">
+        ${[0,1].map(i => `<div><div class="score-mini-label">${state.teamNames[i].toUpperCase()}</div>
+          <div class="score-mini-val" style="color:${i===state.currentTeam?RED:'#fff'}">${state.teamScores[i]}</div></div>`).join("")}
+      </div>
+      <button class="primary-btn" onclick="beginTurn()">${ICONS.play} START TURN</button>
+    </div>
+  `;
+}
+
+function renderPlaying() {
+  const c = currentCard();
+  const pct = state.duration > 0 ? state.timeLeft / state.duration : 0;
+  const cardBlock = c ? `
+    <div class="flex-1 center">
+      <div class="card-cat" style="color:${CATEGORIES[c.key].accent}">${CATEGORIES[c.key].label.toUpperCase()}</div>
+      <div class="card-term">${c.term}</div>
+    </div>
+  ` : `<div class="flex-1 center" style="color:#999; font-size:14px;">Shuffling more cards...</div>`;
+
+  const quitOverlay = state.showQuit ? `
+    <div class="overlay">
+      <div class="sheet">
+        <div class="sheet-title">End this turn early?</div>
+        <div class="sheet-sub">Your ${state.correct.length} correct word${state.correct.length===1?'':'s'} will still count.</div>
+        <div class="col">
+          <button class="primary-btn" onclick="confirmEndTurn()">${state.mode==='teams'?'END TURN NOW':'END ROUND NOW'}</button>
+          ${state.mode==='teams' ? `<button class="ghost-btn" onclick="confirmQuitMatch()">QUIT ENTIRE MATCH</button>` : ""}
+          <button class="text-btn" onclick="cancelQuit()">Cancel, keep playing</button>
+        </div>
+      </div>
+    </div>
+  ` : "";
+
+  return `
+    <div class="flex-1" style="position:relative;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        ${state.mode==='teams'
+          ? `<div style="font-size:10px; letter-spacing:0.15em; font-weight:700; color:${RED};">${state.teamNames[state.currentTeam].toUpperCase()}'S TURN</div>`
+          : `<div style="font-size:10px; letter-spacing:0.15em; color:#999;">ROUND IN PROGRESS</div>`}
+        <button class="text-btn" style="display:flex; align-items:center; gap:4px; padding:6px;" onclick="requestQuit()">${ICONS.flag} END</button>
+      </div>
+      <div class="timerbar-track"><div class="timerbar-fill" style="width:${pct*100}%; background:${pct<0.2?'#666':RED}"></div></div>
+      <div class="stat-row">
+        <span>${state.correct.length} CORRECT</span>
+        <span class="stat-time" style="color:${state.timeLeft<=10?RED:'#fff'}">${state.timeLeft}s</span>
+        <span>${state.skipped.length} SKIPPED</span>
+      </div>
+      ${cardBlock}
+      <div class="row" style="margin-top:32px;">
+        <button class="btn" style="border-width:2px;" onclick="advance('skip')">${ICONS.x} SKIP</button>
+        <button class="btn active" onclick="advance('correct')">${ICONS.check} GOT IT</button>
+      </div>
+      ${quitOverlay}
+    </div>
+  `;
+}
+
+function chipList(list, correct) {
+  return `<div class="chip-wrap">${list.map(c => `<span class="chip ${correct?'':'skip'}">${c.term}</span>`).join("")}</div>`;
+}
+
+function renderTurnSummary() {
+  const doneAll = state.turnsPlayed[0] >= state.targetRounds && state.turnsPlayed[1] >= state.targetRounds;
+  const nextLabel = doneAll ? "SEE FINAL SCORE" : "NEXT: " + state.teamNames[state.currentTeam===0?1:0].toUpperCase();
+  return `
+    <div class="flex-1">
+      <div class="center" style="margin-bottom:24px;">
+        <div class="eyebrow">${state.teamNames[state.currentTeam].toUpperCase()} GOT</div>
+        <div class="score-big">${state.correct.length}</div>
+      </div>
+      <div class="score-mini-wrap">
+        ${[0,1].map(i => `<div><div class="score-mini-label">${state.teamNames[i].toUpperCase()}</div>
+          <div class="score-mini-val">${state.teamScores[i]}</div></div>`).join("")}
+      </div>
+      ${state.correct.length ? `<div class="eyebrow">Got it</div><div class="mb-6">${chipList(state.correct,true)}</div>` : ""}
+      ${state.skipped.length ? `<div class="eyebrow">Skipped</div><div class="mb-8">${chipList(state.skipped,false)}</div>` : ""}
+      <div class="mt-auto">
+        <button class="primary-btn" onclick="goNextAfterSummary()">${nextLabel}</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderMatchResults() {
+  const winner = state.teamScores[0] === state.teamScores[1] ? null : (state.teamScores[0] > state.teamScores[1] ? 0 : 1);
+  const tieActions = `
+      <button class="primary-btn" style="margin-bottom:10px;" onclick="playTiebreaker()">${ICONS.rotate} PLAY A TIE-BREAKER ROUND</button>
+      <button class="ghost-btn" onclick="rematch()">REMATCH, SAME SETUP</button>
+      <button class="text-btn" onclick="backToSetup()">New setup</button>
+  `;
+  const winActions = `
+      <button class="primary-btn" onclick="rematch()">${ICONS.rotate} REMATCH, SAME SETUP</button>
+      <button class="ghost-btn" onclick="backToSetup()">NEW SETUP</button>
+  `;
+  return `
+    <div class="flex-1 center">
+      <div class="eyebrow" style="margin-bottom:12px;">MATCH OVER</div>
+      <div style="font-size:26px; font-weight:700; margin-bottom:32px;">
+        ${winner === null ? "It's a tie!" : state.teamNames[winner] + " wins!"}
+      </div>
+      <div style="display:flex; gap:40px; margin-bottom:44px;">
+        ${[0,1].map(i => `<div style="text-align:center;">
+          <div style="font-size:10px; letter-spacing:0.15em; margin-bottom:4px; color:${winner===i?RED:'#666'}">${state.teamNames[i].toUpperCase()}</div>
+          <div style="font-size:36px; font-weight:700; color:${winner===i?RED:'#fff'}">${state.teamScores[i]}</div>
+        </div>`).join("")}
+      </div>
+      <div class="col" style="width:100%;">
+        ${winner === null ? tieActions : winActions}
+      </div>
+    </div>
+  `;
+}
+
+function renderResults() {
+  return `
+    <div class="flex-1">
+      <div class="center" style="margin-bottom:30px;">
+        <div class="score-big">${state.correct.length}</div>
+        <div class="eyebrow" style="margin-top:8px;">WORDS GUESSED</div>
+      </div>
+      ${state.correct.length ? `<div class="eyebrow">Got it</div><div class="mb-6">${chipList(state.correct,true)}</div>` : ""}
+      ${state.skipped.length ? `<div class="eyebrow">Skipped</div><div class="mb-8">${chipList(state.skipped,false)}</div>` : ""}
+      <div class="mt-auto col">
+        <button class="primary-btn" onclick="startMatch()">${ICONS.rotate} PLAY AGAIN</button>
+        <button class="ghost-btn" onclick="backToSetup()">CHANGE CATEGORIES</button>
+      </div>
+    </div>
+  `;
+}
+
+function render() {
+  let body = "";
+  switch (state.screen) {
+    case SCREENS.SETUP: body = renderSetup(); break;
+    case SCREENS.TRANSITION: body = renderTransition(); break;
+    case SCREENS.PLAYING: body = renderPlaying(); break;
+    case SCREENS.TURN_SUMMARY: body = renderTurnSummary(); break;
+    case SCREENS.MATCH_RESULTS: body = renderMatchResults(); break;
+    case SCREENS.RESULTS: body = renderResults(); break;
+  }
+  document.getElementById("app").innerHTML = header() + body;
+}
+
+render();
+</script>
+</body>
+</html>
